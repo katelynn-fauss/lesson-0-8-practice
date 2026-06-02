@@ -1,0 +1,408 @@
+Explain Like I'm New explain customer segmentation by spending tier, I have basic SQL, no formal statistics yet.
+
+Customer segmentation by spending tier is a way of grouping customers based on how much money they spend, so you can understand and serve different types of customers differently.
+
+Simple Example
+
+Imagine an online store with these customers:
+
+Customer	Total Spent
+Alice	$50
+Bob	$120
+Carol	$450
+David	$900
+Emma	$2,500
+
+You might create spending tiers:
+
+Tier	Spending Range
+Low	$0–$100
+Medium	$101–$500
+High	$501–$1,000
+VIP	$1,000+
+
+Then customers become:
+
+Customer	Tier
+Alice	Low
+Bob	Medium
+Carol	Medium
+David	High
+Emma	VIP
+
+Now you can answer questions like:
+
+How many VIP customers do we have?
+What percentage of revenue comes from VIPs?
+Which tier is growing fastest?
+Should we offer special rewards to VIPs?
+Why Businesses Do This
+
+Different customers behave differently.
+
+A store may discover:
+
+Tier	Typical Behavior
+Low	Buy once, rarely return
+Medium	Repeat customers
+High	Frequent shoppers
+VIP	Small group generating large revenue
+
+A common pattern is that a relatively small percentage of customers generates a large percentage of revenue.
+
+How You'd Do It in SQL
+
+Suppose you have:
+
+orders
+-------
+customer_id
+order_amount
+
+First calculate total spend per customer:
+
+SELECT
+    customer_id,
+    SUM(order_amount) AS total_spent
+FROM orders
+GROUP BY customer_id;
+
+Then assign tiers:
+
+SELECT
+    customer_id,
+    SUM(order_amount) AS total_spent,
+    CASE
+        WHEN SUM(order_amount) < 100 THEN 'Low'
+        WHEN SUM(order_amount) < 500 THEN 'Medium'
+        WHEN SUM(order_amount) < 1000 THEN 'High'
+        ELSE 'VIP'
+    END AS spending_tier
+FROM orders
+GROUP BY customer_id;
+
+This is the most basic spending-tier segmentation.
+
+The Problem with Fixed Thresholds
+
+Suppose your business sells luxury watches.
+
+Most customers spend:
+
+Customer	Total Spent
+A	$5,000
+B	$8,000
+C	$12,000
+
+Using the earlier thresholds, everyone becomes VIP.
+
+That's not very useful.
+
+So analysts often create tiers based on the customer distribution rather than fixed dollar amounts.
+
+A Common Analytics Approach: Percentiles
+
+Instead of saying:
+
+VIP = over $1,000
+
+you say:
+
+Top 10% spenders = VIP
+Next 20% = High
+Middle 40% = Medium
+Bottom 30% = Low
+
+This adapts automatically to different businesses.
+
+Conceptually:
+
+Bottom 30%      -> Low
+30%-70%         -> Medium
+70%-90%         -> High
+Top 10%         -> VIP
+
+You don't need advanced statistics to understand this. A percentile simply tells you where someone ranks relative to everyone else.
+
+Example Using SQL NTILE()
+
+Many databases support:
+
+NTILE(4)
+
+which splits customers into four equal-sized groups.
+
+Example:
+
+WITH customer_spend AS (
+    SELECT
+        customer_id,
+        SUM(order_amount) AS total_spent
+    FROM orders
+    GROUP BY customer_id
+)
+
+SELECT
+    customer_id,
+    total_spent,
+    NTILE(4) OVER (ORDER BY total_spent) AS spend_quartile
+FROM customer_spend;
+
+This creates four groups:
+
+Quartile 1 = lowest spenders
+Quartile 2 = lower-middle
+Quartile 3 = upper-middle
+Quartile 4 = highest spenders
+
+This is often more informative than fixed thresholds.
+
+What Analysts Usually Measure
+
+Spending tier is often based on one of these:
+
+Lifetime Spend
+How much has the customer spent ever?
+
+Good for loyalty analysis.
+
+Annual Spend
+How much spent in the last 12 months?
+
+Good for current value.
+
+Average Order Value
+Total spend ÷ number of orders
+
+Good for understanding purchasing style.
+
+Example:
+
+Customer	Orders	Spend	Avg Order
+A	20	$2,000	$100
+B	2	$2,000	$1,000
+
+Same total spend, very different behavior.
+
+What Happens After Segmentation
+
+Once customers have tiers, companies often:
+
+Tier	Possible Action
+Low	Welcome emails
+Medium	Upsell campaigns
+High	Loyalty rewards
+VIP	Dedicated support, exclusive offers
+
+The segmentation itself isn't the goal. The goal is to make different business decisions for different groups.
+
+The Mental Model
+
+Think of customer segmentation by spending tier as:
+
+Calculate how much each customer spends.
+Group similar spenders together.
+Compare behavior across groups.
+Take different actions for each group.
+
+In SQL terms, it's mostly:
+
+GROUP BY to calculate spend,
+SUM() to measure spend,
+CASE or NTILE() to assign tiers,
+then aggregate by tier to analyze results.
+
+That's the foundation used in many real-world marketing, e-commerce, and customer analytics systems before more advanced statistical methods are introduced.
+
+Act as a Senior Analyst as a hypothetical senior analyst walk me through the answer to this question: Can you tell me what threshold values would make sense for these tiers, and what we should do once we have them?
+
+If I were a Senior Analyst answering a stakeholder's question, I'd start by addressing two separate decisions:
+
+How do we define the tier thresholds?
+What business actions do we take with those tiers?
+How I'd Think About Thresholds
+
+My first response would be:
+
+"I wouldn't choose threshold values until I've looked at the customer spending distribution."
+
+A common mistake is picking arbitrary numbers:
+
+Low     = $0-$100
+Medium  = $100-$500
+High    = $500-$1,000
+VIP     = $1,000+
+
+These might work, or they might put 95% of customers into one bucket.
+
+Instead, I'd examine the data.
+
+Step 1: Calculate Customer Spend
+SELECT
+    customer_id,
+    SUM(order_amount) AS total_spend
+FROM orders
+GROUP BY customer_id;
+
+Now we have one row per customer.
+
+Step 2: Look at the Distribution
+
+I'd want to know things like:
+
+Metric	Value
+Min	$5
+25th percentile	$80
+Median	$180
+75th percentile	$600
+90th percentile	$1,500
+Max	$25,000
+
+Suppose those numbers came back.
+
+Now we have evidence-based thresholds.
+
+Step 3: Build Tiers Around Percentiles
+
+For example:
+
+Tier	Definition
+Low	Bottom 50%
+Medium	50th–75th percentile
+High	75th–90th percentile
+VIP	Top 10%
+
+Which translates to:
+
+Tier	Spend
+Low	<$180
+Medium	$180–$600
+High	$600–$1,500
+VIP	>$1,500
+
+These thresholds are driven by actual customer behavior.
+
+Why Percentiles Are Useful
+
+Imagine next year customer spending doubles.
+
+Fixed thresholds become outdated.
+
+Percentile-based tiers automatically adjust to the business.
+
+That's why analysts often start with percentile-based segmentation before moving to business-defined thresholds.
+
+Next Question: What Should We Do With Them?
+
+This is where analysts provide business value.
+
+The answer depends on what we're trying to improve.
+
+Scenario 1: Increase Revenue
+
+I'd ask:
+
+"How does each tier contribute to revenue?"
+
+Example:
+
+Tier	Customers	Revenue
+Low	50,000	$2M
+Medium	20,000	$4M
+High	5,000	$3M
+VIP	1,000	$6M
+
+Interesting finding:
+
+VIPs are only 1% of customers
+But generate 40% of revenue
+
+Now I'd recommend:
+
+VIP Actions
+Retention programs
+Early product access
+Dedicated support
+Loyalty rewards
+
+Because losing one VIP customer hurts more than losing several low-tier customers.
+
+Scenario 2: Move Customers Up a Tier
+
+Instead of asking:
+
+"How do we get more customers?"
+
+Ask:
+
+"How do we move Medium customers into High?"
+
+Example:
+
+Tier	Avg Spend
+Medium	$350
+High	$900
+
+Possible actions:
+
+Bundles
+Cross-sell recommendations
+Loyalty incentives
+Free shipping thresholds
+
+The objective becomes tier migration.
+
+Scenario 3: Reduce Marketing Waste
+
+Many companies spend the same marketing dollars on everyone.
+
+Segmentation helps avoid that.
+
+Example:
+
+Tier	Strategy
+Low	Automated email only
+Medium	Promotional campaigns
+High	Personalized offers
+VIP	White-glove treatment
+
+Marketing spend becomes proportional to customer value.
+
+Questions I'd Analyze Next
+
+Once tiers exist, I'd immediately investigate:
+
+1. Revenue Contribution
+What percentage of revenue comes from each tier?
+2. Retention
+Which tier has the highest retention rate?
+
+Example:
+
+Tier	12-Month Retention
+Low	20%
+Medium	45%
+High	65%
+VIP	90%
+
+Now we know VIPs are extremely valuable.
+
+3. Upgrade Paths
+How many customers move from Low → Medium?
+Medium → High?
+High → VIP?
+
+This often reveals where growth opportunities exist.
+
+4. Churn Risk
+Which high-value customers are slowing down?
+
+A VIP whose spending suddenly drops may need proactive outreach.
+
+What I'd Tell Leadership
+
+A concise senior-analyst answer might be:
+
+"I would define spending tiers using the customer spending distribution rather than arbitrary dollar amounts. A good starting point would be percentile-based thresholds—for example, Low = bottom 50%, Medium = 50th–75th percentile, High = 75th–90th percentile, and VIP = top 10%. Once the tiers are established, I'd measure revenue contribution, retention, and movement between tiers. The business can then tailor marketing, loyalty, and retention strategies by tier, with particular focus on retaining VIP customers and encouraging customers to move into higher-value segments."
+
+That's the kind of answer that demonstrates both analytical thinking (how to define the tiers) and business thinking (how to use them once they're defined).

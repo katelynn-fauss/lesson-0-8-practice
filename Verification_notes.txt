@@ -1,0 +1,4 @@
+I found the role prompt was more useful in this section. The Role prompt helps guide the AI’s behavior by defining its perspective, responsibilities, and communication style, ensuring responses are more relevant and aligned with the intended purpose, as it gave a better explanation like a teacher would do in this scenario.
+The structured prompts did produce noticeably better answers than a casual prompt would have.
+My secondary AI tool I used was ChatGpt, there was some differences between it and claude but made the same outcome in the end with slight differences in wording.
+The verification step did not catch anything wrong with the code that Claude produced. If the code had been subtly wrong I imagine that I would've caught a mistake in the customer spend rate numbers with being placed in the different tiers.
